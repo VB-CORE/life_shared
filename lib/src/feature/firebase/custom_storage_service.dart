@@ -33,6 +33,17 @@ abstract class CustomStorageService {
     FileSizes size = FileSizes.medium,
   });
 
+  /// [uploadFile] for callers that only have the bytes, such as web, where a
+  /// `dart:io` [File] cannot be uploaded. Same limits, errors and result:
+  /// the storage path of the uploaded file, not a download url.
+  Future<StorageResult<String>> uploadFileBytes({
+    required RootStorageName root,
+    required String key,
+    required Uint8List fileBytes,
+    StorageTypes type = StorageTypes.pdf,
+    FileSizes size = FileSizes.medium,
+  });
+
   /// Returns how many assets were deleted. Stops on the first failure, so the
   /// remaining paths stay in storage.
   Future<StorageResult<int>> deleteAssets({required List<String>? paths});

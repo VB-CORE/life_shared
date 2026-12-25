@@ -48,22 +48,32 @@ final class StorageService extends CustomStorageService {
   }) async {
     if (file == null) return _failure(StorageError.noFile, null);
 
-    final fileSize = await file.length();
-    if (fileSize > size.toByte) {
-      return _failure(
-        StorageError.sizeLimit,
-        '$fileSize bytes is bigger than ${size.toByte} bytes',
-      );
-    }
+    return _uploadDocument(
+      root: root,
+      key: key,
+      byteCount: await file.length(),
+      type: type,
+      size: size,
+      put: (reference, metadata) => reference.putFile(file, metadata),
+    );
+  }
 
-    final metadata = _ownedMetadata(type);
-    if (metadata == null) return _signedOutFailure();
-
-    final name = '${root.name}/$key';
-    return _guard(() async {
-      await FirebaseStorage.instance.ref(name).putFile(file, metadata);
-      return name;
-    });
+  @override
+  Future<StorageResult<String>> uploadFileBytes({
+    required RootStorageName root,
+    required String key,
+    required Uint8List fileBytes,
+    StorageTypes type = StorageTypes.pdf,
+    FileSizes size = FileSizes.medium,
+  }) {
+    return _uploadDocument(
+      root: root,
+      key: key,
+      byteCount: fileBytes.length,
+      type: type,
+      size: size,
+      put: (reference, metadata) => reference.putData(fileBytes, metadata),
+    );
   }
 
   @override
@@ -84,6 +94,34 @@ final class StorageService extends CustomStorageService {
   @override
   Future<StorageResult<String>> getDownloadUrl(String ref) {
     return _guard(() => FirebaseStorage.instance.ref(ref).getDownloadURL());
+  }
+
+  Future<StorageResult<String>> _uploadDocument({
+    required RootStorageName root,
+    required String key,
+    required int byteCount,
+    required StorageTypes type,
+    required FileSizes size,
+    required UploadTask Function(
+      Reference reference,
+      SettableMetadata metadata,
+    ) put,
+  }) async {
+    if (byteCount > size.toByte) {
+      return _failure(
+        StorageError.sizeLimit,
+        '$byteCount bytes is bigger than ${size.toByte} bytes',
+      );
+    }
+
+    final metadata = _ownedMetadata(type);
+    if (metadata == null) return _signedOutFailure();
+
+    final name = '${root.name}/$key';
+    return _guard(() async {
+      await put(FirebaseStorage.instance.ref(name), metadata);
+      return name;
+    });
   }
 
   Future<StorageResult<T>> _guard<T>(Future<T> Function() request) async {

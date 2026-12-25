@@ -1,5 +1,13 @@
 # Changelog
 
+## 7.2.0
+
+### Added
+
+- `StorageService.uploadFileBytes`: uploads a document from a `Uint8List`, for
+  platforms without a `dart:io` `File` (web). Same size limit, storage path,
+  content type, `ownerUid` metadata and errors as `uploadFile`.
+
 ## 7.0.0
 
 Breaking. Both apps must move to this tag together; consumers stay on 6.1.0
